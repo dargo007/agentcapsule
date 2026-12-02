@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentCapsule — Time Capsules untuk Pemegang Agent ID</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #0b0e14; color: #e6e9f0; line-height: 1.5; }
+  header { padding: 28px 20px 8px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h1 span { color: #f0b90b; }
+  .sub { color: #9aa3b2; margin: 0 0 16px; }
+  .warn { background: #3a2a00; border: 1px solid #8a6d00; color: #ffd97a; border-radius: 10px; padding: 12px 14px; font-size: 14px; max-width: 760px; margin: 0 auto 20px; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 20px 40px; }
+  .card { background: #141926; border: 1px solid #232a3d; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 18px; }
+  label { display: block; font-size: 13px; color: #9aa3b2; margin: 10px 0 4px; }
+  input, textarea { width: 100%; background: #0b0e14; border: 1px solid #2a3348; color: #e6e9f0; border-radius: 8px; padding: 10px; font-size: 15px; font-family: inherit; }
+  textarea { min-height: 72px; resize: vertical; }
+  button { background: #f0b90b; color: #111; border: 0; border-radius: 8px; padding: 11px 18px; font-size: 15px; font-weight: 700; cursor: pointer; margin-top: 12px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: transparent; color: #f0b90b; border: 1px solid #f0b90b; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .muted { color: #9aa3b2; font-size: 14px; }
+  .ok { color: #4ade80; } .bad { color: #f87171; }
+  .capsule { border: 1px solid #232a3d; border-radius: 10px; padding: 14px; margin-top: 10px; background: #10141f; }
+  .capsule .meta { font-size: 13px; color: #9aa3b2; word-break: break-all; }
+  .capsule .msg { font-size: 16px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; }
+  .locked { color: #fbbf24; }
+  .mono { font-family: ui-monospace, monospace; font-size: 13px; word-break: break-all; }
+  #status { min-height: 20px; font-size: 14px; margin-top: 8px; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 20px 30px; color: #6b7486; font-size: 13px; }
+  a { color: #f0b90b; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent<span>Capsule</span></h1>
+  <p class="sub">Kapsul waktu untuk pemegang Binance Agent ID. Segel pesan hari ini, buka di masa depan.</p>
+</header>
+
+<div class="warn"><strong>Penting — bukan enkripsi:</strong> pesan kapsul tersimpan <strong>plaintext</strong> di blockchain BNB Chain. Siapa pun bisa membaca isi storage kontrak sebelum tanggal buka. Segel ini bersifat seremoni, bukan rahasia. <strong>Jangan tulis rahasia, kata sandi, atau data pribadi.</strong></div>
+
+<main>
+  <div class="card">
+    <h2>Dompet</h2>
+    <div class="row">
+      <button id="connectBtn">Hubungkan Wallet</button>
+      <span id="walletInfo" class="muted">Belum terhubung. Butuh wallet EVM (mis. MetaMask) di jaringan BNB Smart Chain.</span>
+    </div>
+    <div id="agentIdStatus" class="muted" style="margin-top:8px"></div>
+    <div id="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>Buat kapsul baru</h2>
+    <p class="muted" style="margin:0">Hanya pemegang Agent ID (<span class="mono">nama.ai</span>, 1 per pengguna) yang bisa membuat kapsul. Maksimal 10 kapsul per alamat.</p>
+    <label for="msg">Pesan (1–280 byte, ASCII dihitung 1 byte/karakter)</label>
+    <textarea id="msg" maxlength="280" placeholder="Tulis pesan untuk masa depan..."></textarea>
+    <div class="muted"><span id="charCount">0</span>/280 byte</div>
+    <label for="unlock">Tanggal buka (minimal besok, maksimal 5 tahun ke depan)</label>
+    <input id="unlock" type="datetime-local">
+    <button id="createBtn" disabled>Segel Kapsul</button>
+  </div>
+
+  <div class="card">
+    <h2>Semua kapsul</h2>
+    <div class="row">
+      <button id="refreshBtn" class="ghost">Muat ulang</button>
+      <span id="countInfo" class="muted"></span>
+    </div>
+    <div id="capsuleList"><p class="muted">Memuat...</p></div>
+  </div>
+</main>
+
+<footer>
+  Kontrak AgentCapsule: <a class="mono" href="https://bscscan.com/address/0xC732eD9b3406773ccD27b9483e1aA2964423e106" target="_blank" rel="noopener">0xC732eD9b3406773ccD27b9483e1aA2964423e106</a> (BNB Chain, terverifikasi di BscScan/Sourcify, lisensi MIT). Agent ID: <a class="mono" href="https://bscscan.com/address/0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F" target="_blank" rel="noopener">0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F</a>. Tanpa fee, tanpa owner, tanpa dana yang disimpan. Proyek hackathon Binance Agent ID.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
